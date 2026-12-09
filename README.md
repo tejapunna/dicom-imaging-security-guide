@@ -175,7 +175,7 @@ Two DICOM applications talk inside an **association**, which is DICOM's word for
 
 | Concept | What it is | Security note |
 |---|---|---|
-| **AE title** (Application Entity title) | The name of a DICOM application, carried in a 16-character field of the association request [\[3\]][3]. Each side sends a *calling* and a *called* AE title. | A label, sent in clear text. Anyone can type any value. |
+| **AE title** (Application Entity title) | The name of a DICOM application, carried in a fixed 16-byte, space-padded field of the association request [\[3\]][3]. Each side sends a *calling* and a *called* AE title. | A label, sent in clear text. Anyone can type any value. |
 | **Presentation context** | One proposed pairing of an abstract syntax (a SOP class) with one or more transfer syntaxes | Parsed before any image is exchanged. Parsing bugs here are reachable by any peer that can connect. |
 | **A-ASSOCIATE-RQ / -AC / -RJ** | Request, accept, reject [\[3\]][3] | The accept decision is often the only gate |
 | **P-DATA-TF** | Carries commands and data sets [\[3\]][3] | Plain bytes unless TLS is used |
@@ -260,7 +260,7 @@ Tool names and options below are from the DCMTK 3.7.1 man pages [\[20\]][20].
 | `echoscu` | Verification (C-ECHO) client | Safe connectivity test. Use it against **your own** systems only. |
 | `storescu` | Storage (C-STORE) client: sends files | Supports TLS and user identity options (`--user`, `--kerberos`, `--saml`, `--jwt`) |
 | `storescp` | Storage (C-STORE) server: receives files | A network-facing parser. Options that run commands on reception (`--exec-on-reception`) and that sort into directories need care. See CVE-2026-5663 below. |
-| `dcmsend` / `dcmrecv` | Simpler storage sender and receiver | Same exposure as above, fewer options. In 3.7.1, `dcmrecv` has TLS options and `dcmsend` does not. |
+| `dcmsend` / `dcmrecv` | Simpler storage sender and receiver | Same exposure as above, fewer options. Check the man pages for your installed version — TLS option support has differed between these two tools across DCMTK releases. |
 | `findscu` | Query (C-FIND) client | Shows how much PHI a C-FIND returns |
 | `movescu` | Retrieve (C-MOVE) client | The server sends data to a third AE title |
 | `getscu` | Retrieve (C-GET) client | A client that writes files chosen by the server. See CVE-2026-50003 below. |
@@ -339,7 +339,7 @@ This section is **conceptual**. It explains what each class is, why it works, wh
 
 **What it is.** A server that accepts or refuses peers based only on the calling AE title.
 
-**Why it works.** The AE title is a 16-character field in the association request [\[3\]][3]. It is chosen by the client and sent in clear text. It identifies a configuration entry. It does not prove anything. In the lab below, the DCMTK test receiver accepts a peer whatever names it uses, which is easy to check on your own machine.
+**Why it works.** The AE title is a 16-byte, space-padded field in the association request [\[3\]][3]. It is chosen by the client and sent in clear text. It identifies a configuration entry. It does not prove anything. In the lab below, the DCMTK test receiver accepts a peer whatever names it uses, which is easy to check on your own machine.
 
 ```mermaid
 sequenceDiagram
@@ -793,7 +793,7 @@ Fuzzing means feeding a program large numbers of automatically mutated inputs an
 | Myth | Reality |
 |---|---|
 | "DICOM is a medical standard, so it is secure by default." | The classic network protocol is plain text and unauthenticated unless you configure a security profile. In the lab, the patient name is readable in a packet capture. |
-| "The AE title is a password." | It is a 16-character label that the client chooses and sends in clear text [\[3\]][3]. |
+| "The AE title is a password." | It is a 16-byte label that the client chooses and sends in clear text [\[3\]][3]. |
 | "DICOM has no security features." | PS3.15 defines TLS profiles, user identity negotiation, digital signatures, de-identification and audit messages [\[5\]][5]. The problem is deployment. Aplite found effective authorisation on less than 1% of exposed servers [\[31\]][31]. |
 | "Our PACS is on the internal network, so it is safe." | Internal networks get compromised. WannaCry spread inside NHS trusts [\[36\]][36], and the CT-GAN team intercepted scans inside a hospital network during a penetration test [\[32\]][32]. |
 | "DICOM always runs on port 104." | 104 is the well-known port, 11112 is the registered alternative, and 2762 is recommended for TLS [\[3\]][3] [\[6\]][6] [\[11\]][11]. Ports are configurable, and the port says nothing about encryption. |
